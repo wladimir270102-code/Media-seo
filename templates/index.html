@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeadAgenda Enterprise | Marketing & Citas</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-top">
+          <div class="brand-mark">
+            <span class="brand-dot"></span>
+            <span>LeadAgenda</span>
+          </div>
+          <small>Marketing B2B & Citas · SQLite</small>
+        </div>
+
+        <nav class="nav-menu">
+          <button type="button" class="nav-item active" data-view="appointments">
+            <span>Citas y Prospectos</span>
+          </button>
+          <button type="button" class="nav-item" data-view="analytics">
+            <span>Métricas y Embudo</span>
+          </button>
+          {% if user.rol == 'Administrador' %}
+          <button type="button" class="nav-item" data-view="users">
+            <span>Usuarios del Equipo</span>
+          </button>
+          {% endif %}
+        </nav>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="session-card">
+          <strong>{{ user.nombre }}</strong>
+          <span>{{ user.rol }} · {{ user.correo }}</span>
+        </div>
+        <a href="/logout" class="btn btn-logout">Cerrar sesión</a>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h2 id="viewTitle">Citas y Captación de Empresas</h2>
+          <p id="viewSubtitle">Registra prospectos, filtra por estado o fecha y contacta por WhatsApp</p>
+        </div>
+
+        <div class="topbar-actions">
+          {% if user.rol == 'Administrador' %}
+          <button type="button" class="btn btn-top btn-top-accent" id="openUserModalBtn">+ Nuevo usuario</button>
+          <button type="button" class="btn btn-top" id="backupDbBtn">Respaldar .DB</button>
+          {% endif %}
+          <button type="button" class="btn btn-top" id="exportCsvBtn">Exportar CSV</button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <section class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Citas registradas</span>
+            <strong class="kpi-value" id="kpiTotal">0</strong>
+            <span class="kpi-sub">En base de datos SQLite</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Por contactar / En curso</span>
+            <strong class="kpi-value" id="kpiPending">0</strong>
+            <span class="kpi-sub">Agendado + Contactado</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Propuestas enviadas</span>
+            <strong class="kpi-value" id="kpiProposals">0</strong>
+            <span class="kpi-sub">En negociación</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Clientes cerrados</span>
+            <strong class="kpi-value" id="kpiClosed">0</strong>
+            <span class="kpi-sub" id="kpiClosedSub">0% de conversión</span>
+          </div>
+          <div class="kpi-card">
+            <span class="kpi-label">Mis registros</span>
+            <strong class="kpi-value" id="kpiMine">0</strong>
+            <span class="kpi-sub">Usuario activo</span>
+          </div>
+        </section>
+
+        <div class="view-panel active" id="view-appointments">
+          <div class="workspace-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Nueva Cita / Prospecto</h3>
+              </div>
+
+              <form id="appointmentForm">
+                <div class="form-group">
+                  <label for="nombre">Nombre del contacto *</label>
+                  <input type="text" id="nombre" placeholder="Ej. Valentina Rojas" required />
+                </div>
+
+                <div class="form-group">
+                  <label for="empresa">Empresa / Negocio *</label>
+                  <input type="text" id="empresa" placeholder="Ej. Clínica Dental Sonrisa / Tienda Urbana" required />
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="rubro">Rubro *</label>
+                    <select id="rubro" required>
+                      <option value="Tienda de Ropa">Tienda de Ropa</option>
+                      <option value="Consultorio / Salud">Consultorio / Salud</option>
+                      <option value="Comercio / Local">Comercio / Local</option>
+                      <option value="Restaurante / Gastronomía">Restaurante / Gastronomía</option>
+                      <option value="Inmobiliaria / Servicios">Inmobiliaria / Servicios</option>
+                      <option value="Otro">Otro</option>
+                    </select>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="servicio">Servicio de marketing *</label>
+                    <select id="servicio" required>
+                      <option value="Marketing 360°">Marketing 360°</option>
+                      <option value="Meta / TikTok Ads">Meta / TikTok Ads</option>
+                      <option value="Gestión de Redes">Gestión de Redes</option>
+                      <option value="Sitio Web / Embudo">Sitio Web / Embudo</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="correo">Correo electrónico *</label>
+                    <input type="email" id="correo" placeholder="contacto@empresa.com" required />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="telefono">Teléfono / WhatsApp *</label>
+                    <input type="tel" id="telefono" placeholder="04121234567" required />
+                  </div>
+                </div>
+
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="fecha">Fecha *</label>
+                    <input type="date" id="fecha" required />
+                  </div>
+
+                  <div class="form-group">
+                    <label for="hora">Hora *</label>
+                    <input type="time" id="hora" required />
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label for="estado">Estado inicial *</label>
+                  <select id="estado" required>
+                    <option value="Agendado">Agendado</option>
+                    <option value="Contactado">Contactado</option>
+                    <option value="Propuesta">Propuesta</option>
+                    <option value="Cerrado">Cerrado</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label for="notas">Observaciones comerciales</label>
+                  <textarea id="notas" rows="2" placeholder="Ej. Interesado en campaña mensual y automatización por WhatsApp..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Guardar cita</button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h3>Agenda y Seguimiento</h3>
+              </div>
+
+              <div class="filter-bar">
+                <input type="text" id="searchInput" placeholder="Buscar por contacto, empresa, teléfono o asesor..." />
+                <select id="statusFilter">
+                  <option value="all">Todos los estados</option>
+                  <option value="Agendado">Agendado</option>
+                  <option value="Contactado">Contactado</option>
+                  <option value="Propuesta">Propuesta</option>
+                  <option value="Cerrado">Cerrado</option>
+                  <option value="Descartado">Descartado</option>
+                </select>
+                <select id="rubroFilter">
+                  <option value="all">Todos los rubros</option>
+                  <option value="Tienda de Ropa">Tienda de Ropa</option>
+                  <option value="Consultorio / Salud">Consultorio / Salud</option>
+                  <option value="Comercio / Local">Comercio / Local</option>
+                  <option value="Restaurante / Gastronomía">Restaurante / Gastronomía</option>
+                  <option value="Inmobiliaria / Servicios">Inmobiliaria / Servicios</option>
+                  <option value="Otro">Otro</option>
+                </select>
+                <input type="date" id="dateFromFilter" title="Desde" />
+                <input type="date" id="dateToFilter" title="Hasta" />
+                {% if user.rol == 'Administrador' %}
+                <select id="scopeFilter">
+                  <option value="all">Todo el equipo</option>
+                  <option value="mine">Solo mis citas</option>
+                </select>
+                {% endif %}
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Prospecto / Empresa</th>
+                      <th>Contacto</th>
+                      <th>Fecha y Hora</th>
+                      <th>Estado</th>
+                      <th>Asesor</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody id="appointmentsBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="view-panel" id="view-analytics">
+          <div class="analytics-grid">
+            <div class="card">
+              <div class="card-header">
+                <h3>Citas por Estado</h3>
+              </div>
+              <div id="statusBreakdown"></div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <h3>Citas por Rubro de Empresa</h3>
+              </div>
+              <div id="rubroBreakdown"></div>
+            </div>
+          </div>
+        </div>
+
+        {% if user.rol == 'Administrador' %}
+        <div class="view-panel" id="view-users">
+          <div class="card">
+            <div class="card-header">
+              <h3>Usuarios Registrados</h3>
+              <button type="button" class="btn btn-top btn-top-accent" id="openUserModalUsersTab">+ Crear usuario</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Nombre</th>
+                    <th>Correo</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </main>
+    </div>
+  </div>
+
+  {% if user.rol == 'Administrador' %}
+  <div class="modal-backdrop" id="userModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Crear Usuario de Equipo</h3>
+        <button type="button" class="modal-close" id="closeUserModalBtn">&times;</button>
+      </div>
+      <form id="createUserForm">
+        <div class="form-group">
+          <label for="newUserName">Nombre completo *</label>
+          <input type="text" id="newUserName" placeholder="Ej. Andrés Rivas" required />
+        </div>
+        <div class="form-group">
+          <label for="newUserEmail">Correo electrónico *</label>
+          <input type="email" id="newUserEmail" placeholder="andres@agencia.local" required />
+        </div>
+        <div class="form-group">
+          <label for="newUserPassword">Contraseña *</label>
+          <input type="password" id="newUserPassword" minlength="4" placeholder="Mínimo 4 caracteres" required />
+        </div>
+        <div class="form-group">
+          <label for="newUserRole">Rol asignado *</label>
+          <select id="newUserRole">
+            <option value="Captador">Captador</option>
+            <option value="Administrador">Administrador</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-primary">Guardar usuario</button>
+      </form>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="modal-backdrop" id="editModal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Editar Cita</h3>
+        <button type="button" class="modal-close" id="closeEditModalBtn">&times;</button>
+      </div>
+      <form id="editAppointmentForm">
+        <input type="hidden" id="editId" />
+        <div class="form-group">
+          <label for="editNombre">Nombre del contacto *</label>
+          <input type="text" id="editNombre" required />
+        </div>
+        <div class="form-group">
+          <label for="editEmpresa">Empresa / Negocio *</label>
+          <input type="text" id="editEmpresa" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editRubro">Rubro *</label>
+            <select id="editRubro" required>
+              <option value="Tienda de Ropa">Tienda de Ropa</option>
+              <option value="Consultorio / Salud">Consultorio / Salud</option>
+              <option value="Comercio / Local">Comercio / Local</option>
+              <option value="Restaurante / Gastronomía">Restaurante / Gastronomía</option>
+              <option value="Inmobiliaria / Servicios">Inmobiliaria / Servicios</option>
+              <option value="Otro">Otro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="editServicio">Servicio *</label>
+            <select id="editServicio" required>
+              <option value="Marketing 360°">Marketing 360°</option>
+              <option value="Meta / TikTok Ads">Meta / TikTok Ads</option>
+              <option value="Gestión de Redes">Gestión de Redes</option>
+              <option value="Sitio Web / Embudo">Sitio Web / Embudo</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editCorreo">Correo *</label>
+            <input type="email" id="editCorreo" required />
+          </div>
+          <div class="form-group">
+            <label for="editTelefono">Teléfono / WhatsApp *</label>
+            <input type="tel" id="editTelefono" required />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="editFecha">Fecha *</label>
+            <input type="date" id="editFecha" required />
+          </div>
+          <div class="form-group">
+            <label for="editHora">Hora *</label>
+            <input type="time" id="editHora" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="editEstado">Estado *</label>
+          <select id="editEstado" required>
+            <option value="Agendado">Agendado</option>
+            <option value="Contactado">Contactado</option>
+            <option value="Propuesta">Propuesta</option>
+            <option value="Cerrado">Cerrado</option>
+            <option value="Descartado">Descartado</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="editNotas">Observaciones</label>
+          <textarea id="editNotas" rows="2"></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    window.CURRENT_USER = {{ user | tojson }};
+    const tabBtn = document.getElementById("openUserModalUsersTab");
+    if (tabBtn) {
+      tabBtn.addEventListener("click", () => {
+        document.getElementById("userModal").classList.add("active");
+      });
+    }
+  </script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
