@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iniciar Sesión | LeadAgenda Enterprise</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="login-shell">
+    <section class="login-brand-panel">
+      <div class="brand-mark">
+        <span class="brand-dot"></span>
+        <span>LeadAgenda Enterprise</span>
+      </div>
+
+      <div class="login-hero">
+        <h1>Captación comercial y agendamiento para agencias de marketing.</h1>
+        <p>Centraliza prospectos de comercios, clínicas, tiendas y empresas, controla el pipeline de seguimiento y cierra contactos por WhatsApp.</p>
+
+        <div class="login-features">
+          <div class="login-feature-item">
+            <strong>Multi-usuario y roles</strong>
+            <span>Administrador y captadores con sesiones seguras</span>
+          </div>
+          <div class="login-feature-item">
+            <strong>Base de datos SQLite</strong>
+            <span>Persistencia local con respaldo instantáneo</span>
+          </div>
+          <div class="login-feature-item">
+            <strong>Seguimiento WhatsApp</strong>
+            <span>Mensajes listos por empresa y horario</span>
+          </div>
+          <div class="login-feature-item">
+            <strong>Reportes y CSV</strong>
+            <span>Exportación filtrada lista para Excel</span>
+          </div>
+        </div>
+      </div>
+
+      <small style="color:#64748b;">Sistema de Gestión de Prospectos · SQLite</small>
+    </section>
+
+    <section class="login-form-panel">
+      <div class="login-box">
+        <h2>Iniciar sesión</h2>
+        <p class="subtitle">Accede con tus credenciales de equipo.</p>
+
+        {% if error %}
+        <div class="alert-banner alert-error">{{ error }}</div>
+        {% endif %}
+
+        <form method="POST" action="/login">
+          <div class="form-group">
+            <label for="correo">Correo electrónico</label>
+            <input type="email" id="correo" name="correo" placeholder="admin@agencia.local" required />
+          </div>
+
+          <div class="form-group">
+            <label for="password">Contraseña</label>
+            <input type="password" id="password" name="password" placeholder="••••••••" required />
+          </div>
+
+          <button type="submit" class="btn btn-primary">Ingresar al panel</button>
+        </form>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
